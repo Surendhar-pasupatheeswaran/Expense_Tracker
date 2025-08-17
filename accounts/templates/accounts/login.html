@@ -1,0 +1,132 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login</title>
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    <style>
+        body {
+            background: linear-gradient(120deg, #d16ba5 0%, #86a8e7 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .card-container {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 4px 24px rgba(102,166,255,0.15);
+            padding: 32px 36px;
+            width: 350px;
+            margin: auto;
+        }
+        .card-container h2 {
+            text-align: center;
+            color: #d16ba5;
+            margin-bottom: 24px;
+        }
+        .form-group {
+            margin-bottom: 18px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            color: #d16ba5;
+            font-weight: 500;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #86a8e7;
+            border-radius: 8px;
+            font-size: 1rem;
+            background: #f7faff;
+        }
+        .card-container button {
+            background: linear-gradient(90deg, #d16ba5 0%, #86a8e7 100%);
+            color: #fff;
+            border: none;
+            padding: 12px 0;
+            width: 100%;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        .card-container button:hover {
+            background: linear-gradient(90deg, #86a8e7 0%, #d16ba5 100%);
+        }
+        .register-link {
+            text-align: center;
+            margin-top: 18px;
+            font-size: 1rem;
+        }
+        .register-link a {
+            color: #d16ba5;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        .error-message {
+            color: #d8000c;
+            background: #ffe6e6;
+            border-radius: 8px;
+            padding: 8px;
+            margin-bottom: 12px;
+            text-align: center;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="card-container">
+        <h2>Login</h2>
+        <div id="errorMsg" class="error-message"></div>
+        <form id="loginForm" method="POST" action="{% url 'login' %}">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="username">Username:</label>
+                <input type="text" id="username" name="username" required>
+            </div>
+            <div class="form-group">
+                <label for="password">Password:</label>
+                <input type="password" id="password" name="password" required>
+            </div>
+            <button type="submit">Login</button>
+        </form>
+        <div class="register-link">
+            Don't have an account? <a href="{% url 'register' %}">Register here</a>
+        </div>
+    </div>
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            var username = document.getElementById('username').value.trim();
+            var password = document.getElementById('password').value.trim();
+            var errorMsg = document.getElementById('errorMsg');
+            errorMsg.style.display = 'none';
+            errorMsg.textContent = '';
+            if (username === '' || password === '') {
+                errorMsg.textContent = 'Both fields are required!';
+                errorMsg.style.display = 'block';
+                e.preventDefault();
+                return false;
+            }
+            if (username.length < 3) {
+                errorMsg.textContent = 'Username must be at least 3 characters!';
+                errorMsg.style.display = 'block';
+                e.preventDefault();
+                return false;
+            }
+            if (password.length < 6) {
+                errorMsg.textContent = 'Password must be at least 6 characters!';
+                errorMsg.style.display = 'block';
+                e.preventDefault();
+                return false;
+            }
+        });
+    </script>
+</body>
+</html>

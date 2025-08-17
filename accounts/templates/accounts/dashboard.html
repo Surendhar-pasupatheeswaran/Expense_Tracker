@@ -1,0 +1,296 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            background: linear-gradient(120deg, #89f7fe 0%, #66a6ff 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', 'Roboto', Arial, sans-serif;
+        }
+        .dashboard-container {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 24px;
+        }
+        .kpi-section {
+            display: flex;
+            gap: 32px;
+            justify-content: center;
+            margin-bottom: 32px;
+            flex-wrap: wrap;
+        }
+        .kpi-widget {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 4px 24px rgba(102,166,255,0.15);
+            padding: 32px 48px;
+            text-align: center;
+            font-size: 2.2rem;
+            color: #3578e5;
+            font-weight: bold;
+            min-width: 220px;
+        }
+        .highlight {
+            background: linear-gradient(90deg, #d16ba5 0%, #86a8e7 100%);
+            color: #fff;
+            font-size: 1.3rem;
+            font-weight: bold;
+            border: 2px solid #fff;
+        }
+        .alert {
+            background: #ffe6e6;
+            color: #d8000c;
+            border-radius: 8px;
+            padding: 12px;
+            margin: 18px auto;
+            max-width: 400px;
+            text-align: center;
+            font-weight: 500;
+        }
+        .charts-section {
+            display: flex;
+            gap: 32px;
+            justify-content: center;
+            margin-bottom: 32px;
+            flex-wrap: wrap;
+        }
+        .chart-card {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 4px 24px rgba(102,166,255,0.15);
+            padding: 32px;
+            max-width: 350px;
+            width: 100%;
+        }
+        .chart-title {
+            text-align: center;
+            color: #3578e5;
+            margin-bottom: 24px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        .tables-section {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 4px 24px rgba(102,166,255,0.15);
+            padding: 32px;
+            margin: 0 auto 32px auto;
+            max-width: 900px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 18px;
+        }
+        th, td {
+            padding: 12px 8px;
+            border-bottom: 1px solid #eaeaea;
+            text-align: left;
+        }
+        th {
+            background: #f7faff;
+            color: #3578e5;
+            font-weight: 600;
+        }
+        tr:last-child td {
+            border-bottom: none;
+        }
+        .section-title {
+            color: #3578e5;
+            font-size: 1.5rem;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Add Income / Expense -->
+<div class="tables-section" style="margin-bottom: 32px;">
+    <h3 class="section-title">Add Income / Expense</h3>
+    <div style="display:flex; gap:20px; flex-wrap:wrap; justify-content:center;">
+        
+        <!-- Add Income Form -->
+        <form method="POST" style="background:#fff; padding:20px; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,0.1);">
+            {% csrf_token %}
+            <h4 style="margin-bottom:10px; color:#28a745;">Add Income</h4>
+            <input type="number" name="income_amount" placeholder="Amount" required style="padding:8px; margin-bottom:10px; width:100%;">
+            <button type="submit" name="add_income" style="padding:8px 12px; background:#28a745; color:white; border:none; border-radius:6px;">Add</button>
+        </form>
+
+        <!-- Add Expense Form -->
+        <form method="POST" style="background:#fff; padding:20px; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,0.1);">
+            {% csrf_token %}
+            <h4 style="margin-bottom:10px; color:#dc3545;">Add Expense</h4>
+            <input type="number" name="expense_amount" placeholder="Amount" required style="padding:8px; margin-bottom:10px; width:100%;">
+            <select name="category" required style="padding:8px; margin-bottom:10px; width:100%;">
+                <option value="">Select Category</option>
+                <option value="Food">Food</option>
+                <option value="Transport">Transport</option>
+                <option value="Shopping">Shopping</option>
+                <option value="Bills">Bills</option>
+                <option value="Other">Other</option>
+            </select>
+            <button type="submit" name="add_expense" style="padding:8px 12px; background:#dc3545; color:white; border:none; border-radius:6px;">Add</button>
+        </form>
+
+    </div>
+</div>
+
+    <div class="dashboard-container">
+        <!-- Top Section: KPIs -->
+        <div class="kpi-section">
+            <div class="kpi-widget">Average Expense (Month): <span>{{ average_expense|floatformat:2 }}</span></div>
+<div class="kpi-widget">
+    Average Income (Month): <span>{{ average_income|floatformat:2 }}</span>
+</div>
+            <div class="kpi-widget">Net Balance: <span>{{ net_balance }}</span></div>
+            <div class="kpi-widget highlight">Highest Spending Category: <span>{{ highest_category }}</span></div>
+            {% if budget_alert %}
+                <div class="alert">{{ budget_alert }}</div>
+            {% endif %}
+        </div>
+
+        <!-- Middle Section: Charts -->
+        <div class="charts-section">
+            <div class="chart-card">
+                <div class="chart-title">Expense Trends (Last 6 Months)</div>
+                <canvas id="lineChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <div class="chart-title">Expense Breakdown by Category</div>
+                <canvas id="pieChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <div class="chart-title">Income vs Expense (Last 6 Months)</div>
+                <canvas id="barChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Bottom Section: Tables -->
+        <div class="tables-section">
+            <h3 class="section-title">Last 10 Transactions</h3>
+            <table>
+                <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Category</th>
+                    <th>Amount</th>
+                </tr>
+                {% for t in transactions %}
+                <tr>
+                    <td>{{ t.created_at|date:"Y-m-d H:i" }}</td>
+                    <td>{% if t.amount and t.category %}Expense{% else %}Income{% endif %}</td>
+                    <td>{{ t.category|default:"-" }}</td>
+                    <td>{{ t.amount }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+    </div>
+    <div style="text-align:center; margin-bottom: 20px;">
+    <a href="{% url 'download_report' %}" 
+       style="padding:10px 20px; background:#3578e5; color:white; border-radius:6px; text-decoration:none;">
+       📄 Download Report
+    </a>
+</div>
+
+
+    <script>
+        // Expense Trends (Line Chart)
+        var expenseTrends = {{ expense_trends|safe }};
+        var lineLabels = expenseTrends.map(e => {
+            // Format month as "YYYY-MM"
+            let d = new Date(e.month);
+            return d.getFullYear() + '-' + ('0' + (d.getMonth()+1)).slice(-2);
+        });
+        var lineData = expenseTrends.map(e => e.total);
+
+        new Chart(document.getElementById('lineChart').getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: lineLabels,
+                datasets: [{
+                    label: 'Monthly Expense',
+                    data: lineData,
+                    borderColor: '#d16ba5',
+                    backgroundColor: 'rgba(209,107,165,0.2)',
+                    fill: true,
+                    tension: 0.3
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } }
+            }
+        });
+
+        // Expense Breakdown (Pie Chart)
+        var pieDataRaw = {{ pie_data|safe }};
+        var pieLabels = pieDataRaw.map(e => e.category);
+        var pieData = pieDataRaw.map(e => e.total);
+
+        new Chart(document.getElementById('pieChart').getContext('2d'), {
+            type: 'pie',
+            data: {
+                labels: pieLabels,
+                datasets: [{
+                    data: pieData,
+                    backgroundColor: [
+                        '#d16ba5', '#86a8e7', '#5ffbf1', '#f7b2b7', '#faffd1'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { position: 'bottom' } }
+            }
+        });
+
+        // Income vs Expense per Month (Bar Chart)
+        var incomeTrends = {{ income_trends|safe }};
+        var months = expenseTrends.map(e => {
+            let d = new Date(e.month);
+            return d.getFullYear() + '-' + ('0' + (d.getMonth()+1)).slice(-2);
+        });
+        var incomeData = months.map(m => {
+            let found = incomeTrends.find(i => {
+                let d = new Date(i.month);
+                let label = d.getFullYear() + '-' + ('0' + (d.getMonth()+1)).slice(-2);
+                return label === m;
+            });
+            return found ? found.total : 0;
+        });
+        var expenseData = lineData;
+
+        new Chart(document.getElementById('barChart').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: months,
+                datasets: [
+                    {
+                        label: 'Income',
+                        data: incomeData,
+                        backgroundColor: 'rgba(52,199,89,0.7)'
+                    },
+                    {
+                        label: 'Expense',
+                        data: expenseData,
+                        backgroundColor: 'rgba(255,99,132,0.7)'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { position: 'top' } }
+            }
+        });
+    </script>
+</body>
+</html>
